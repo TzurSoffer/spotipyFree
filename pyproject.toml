@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.9"
 license = { file = "LICENSE" }
 authors = [{ name = "Tzur" }]
-dependencies = ["spotapi<2.0", "pymongo"]
+dependencies = ["spotapi==1.2.8", "pymongo"]
 
 [build-system]
 requires = ["setuptools>=70.1"]
