@@ -11,6 +11,13 @@ class SpotifyFormatter:
 
         trackType = "track" if trackV2["mediaType"] == "AUDIO" else "None"
         songId = trackV3["uri"].removeprefix("spotify:track:")
+        album = trackV2.get("albumOfTrack") or {}
+        albumDate = album.get("date") or {}
+        releaseDatePrecision = {"DAY": 10, "MONTH": 7}.get(
+            albumDate.get("precision"), 4
+        )
+        albumArtists = (album.get("artists") or {}).get("items", [])
+        albumImages = (album.get("coverArt") or {}).get("sources", [])
 
         meta = {
             "track": {
@@ -19,7 +26,24 @@ class SpotifyFormatter:
                 "duration_ms": trackV2["trackDuration"]["totalMilliseconds"],
                 "description": trackV3["identityTrait"]["description"],
                 "artists": trackV3["identityTrait"]["contributors"]["items"],
-                "album": {},
+                "album": {
+                    "id": (album.get("uri") or "").removeprefix("spotify:album:")
+                    or None,
+                    "name": album.get("name"),
+                    "artists": [
+                        {"name": artist["profile"]["name"]}
+                        for artist in albumArtists
+                    ],
+                    "release_date": (
+                        (albumDate.get("isoString") or "")[:releaseDatePrecision]
+                        or None
+                    ),
+                    "images": [
+                        image
+                        for image in albumImages
+                        if image.get("width") and image.get("height")
+                    ],
+                },
                 "type": trackType,
                 "external_urls": {
                     "spotify": "https://open.spotify.com/track/"
@@ -145,9 +169,9 @@ class SpotifyFormatter:
             raise SpotifyException("Playlist not available or not accessible, make sure it is public.")
         playlist["owner"] = playlist["ownerV2"]["data"]
         playlist.pop("ownerV2", None)
-        playlist["owner"]["display_name"] = playlist["owner"]["name"]
+        playlist["owner"]["display_name"] = playlist["owner"].get("name", None)
         playlist["external_urls"] = {}
-        playlist["external_urls"]["spotify"] = playlist["owner"]["uri"]
+        playlist["external_urls"]["spotify"] = playlist["owner"].get("uri", None)
         try:
             playlist["images"] = playlist["images"]["items"][-1]["sources"]
         except:
