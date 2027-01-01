@@ -74,12 +74,31 @@ class SpotifyFormatter:
                 )
             except:
                 pass
+        diskNumber = 1
+        trackNumber = track.get("trackNumber", 1)
+        if "discNumber" not in track:
+            try:
+                lastTrackNumber = 0
+                albumTracks = album["tracks"]["items"]
+                for albumTrack in albumTracks:
+                    albumTrack = albumTrack["track"]
+                    ### calculate disk number
+                    if albumTrack["trackNumber"] <= lastTrackNumber:
+                        diskNumber+=1
+                    lastTrackNumber = albumTrack["trackNumber"]
+                    ###
+                    if albumTrack["uri"][14:] == songId: #< remove spotify:track:
+                        trackNumber = lastTrackNumber
+                        break
+            except:
+                pass
+
         meta = {
             "name": track["name"],
             "track_id": songId,
             "id": track.get("id", songId),
-            "disc_number": track.get("discNumber", 1),
-            "track_number": track.get("trackNumber", 1),
+            "disc_number": diskNumber,
+            "track_number": trackNumber,
             "duration_ms": track["duration"]["totalMilliseconds"],
             "artists": formattedArtists,
             "album": album,
