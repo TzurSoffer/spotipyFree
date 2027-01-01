@@ -1,5 +1,6 @@
 import json
 import asyncio
+import threading
 import time
 import requests
 import spotapi  # type: ignore
@@ -15,6 +16,29 @@ except ImportError:
     from CookiesExtraction import interactiveMode as extractCookiesFromBrowser
     from Formatter import SpotifyFormatter
     from LastPlayed import LastPlayedManger
+
+_hashesLock = threading.Lock()
+_sharedHashes = {}
+_downloadHashes = spotapi.client.BaseClient.get_sha256_hash
+
+
+def _getSharedHashes(client):
+    """
+    Reuse the query hashes between clients, until Spotify serves a new web player script
+    """
+    if not client.js_pack:
+        client.get_session()
+
+    with _hashesLock:
+        if client.js_pack not in _sharedHashes:
+            _downloadHashes(client)
+            _sharedHashes.clear()
+            _sharedHashes[client.js_pack] = client.raw_hashes
+        client.raw_hashes = _sharedHashes[client.js_pack]
+
+
+spotapi.client.BaseClient.get_sha256_hash = _getSharedHashes
+
 
 class Spotify:
     """
